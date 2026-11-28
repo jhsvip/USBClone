@@ -1,0 +1,306 @@
+<Window x:Class="UsbClone.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="USBClone · PE U盘批量制作" Height="612" Width="1100"
+        Icon="pack://application:,,,/Assets/app.png"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WallBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontSize="12.5"
+        FontFamily="Microsoft YaHei UI, Segoe UI">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Rectangle Grid.RowSpan="2" IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.7">
+                    <GradientStop Color="#8A070B12" Offset="0"/>
+                    <GradientStop Color="#620A1420" Offset="0.42"/>
+                    <GradientStop Color="#3D0A1119" Offset="1"/>
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle Grid.RowSpan="2" Fill="{StaticResource GridBrush}" Opacity="0.16" IsHitTestVisible="False"/>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="296"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 左列：无背景标题 + 设备列表 -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="2,2,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="30" Height="30" CornerRadius="7" Background="{StaticResource AccentGrad}" VerticalAlignment="Center">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#1FD8E6" BlurRadius="12" ShadowDepth="0" Opacity="0.75"/>
+                        </Border.Effect>
+                        <TextBlock Text="U" FontSize="15" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="USBClone" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF"/>
+                        <TextBlock Text="PE U盘镜像 · 隐藏区 · 多盘并发" Foreground="#9FC6CF" FontSize="9.5" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <Border Grid.Row="1" Background="{StaticResource CardBrush}" BorderBrush="#1E2B40" BorderThickness="1" CornerRadius="8" Padding="10">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="磁盘设备" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1" x:Name="BtnRefresh" Content="刷新" Padding="8,2" FontSize="11" Click="BtnRefresh_Click"/>
+                            </Grid>
+                            <TextBlock Text="勾选 = 写入目标，单击 = 备份源" Style="{StaticResource SubText}" FontSize="10.5" Margin="0,2,0,0"/>
+                            <CheckBox x:Name="ChkInternal" Content="显示内置磁盘" FontSize="11" Margin="0,5,0,0" Click="ChkInternal_Click"/>
+                        </StackPanel>
+                        <ListView x:Name="DiskList" SelectionMode="Single" SelectionChanged="DiskList_SelectionChanged">
+                            <ListView.View>
+                                <GridView AllowsColumnReorder="False">
+                                    <GridViewColumn Width="26">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="设备" Width="92">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Number}" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding Model}" Style="{StaticResource SubText}" FontSize="10" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="容量" Width="82">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding SizeText}" VerticalAlignment="Center"/></DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="结构" Width="72">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding StyleText}" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding BadgeText}" Style="{StaticResource SubText}" FontSize="10"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- 右列：工作区，从顶部起 -->
+            <Grid Grid.Column="1" Margin="10,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,2,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="TabBackup" Content="备份镜像" IsChecked="True" Style="{StaticResource WorkTabStyle}" Checked="WorkTab_Checked"/>
+                        <RadioButton x:Name="TabWrite" Content="批量写入" Style="{StaticResource WorkTabStyle}" Checked="WorkTab_Checked"/>
+                        <RadioButton x:Name="TabLog" Content="运行日志" Style="{StaticResource WorkTabStyle}" Checked="WorkTab_Checked"/>
+                    </StackPanel>
+                    <Border Grid.Column="2" Background="#141E2C" BorderBrush="#2E7E5F" BorderThickness="1" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
+                        <TextBlock Text="● 系统就绪" FontSize="9" Foreground="#6FE7B4"/>
+                    </Border>
+                </Grid>
+
+                <!-- 备份 -->
+                <Border Grid.Row="1" x:Name="PnlBackup" Background="{StaticResource CardBrush}" CornerRadius="8" BorderBrush="#1B2740" BorderThickness="1" Padding="10">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <TextBlock x:Name="BackupTitle" Text="未选择设备" FontSize="13.5" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="BackupMeta" Style="{StaticResource SubText}" FontSize="10.5" Margin="0,2,0,0" TextWrapping="Wrap" Text="在左侧列表中单击要备份的 U 盘或移动硬盘。"/>
+
+                            <Border Style="{StaticResource CardPanel}" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="1 · 分析设备" FontWeight="SemiBold"/>
+                                            <TextBlock Text="解析 MBR/GPT、隐藏分区与表外残留数据，估算极速读取量。" Style="{StaticResource SubText}" FontSize="10.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" x:Name="BtnAnalyze" Content="开始分析" Padding="12,4" VerticalAlignment="Center" Click="BtnAnalyze_Click"/>
+                                    </Grid>
+                                    <Border Height="1" Background="#1B2740" Margin="0,7,0,7"/>
+                                    <TextBlock Text="2 · 备份选项" FontWeight="SemiBold"/>
+                                    <Grid Margin="0,5,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="BackupPath" Grid.Column="0" Text="D:\PE-Images\PE-Backup.usbimg" Padding="6,4"/>
+                                        <Button Grid.Column="1" Content="浏览" Padding="10,4" Margin="6,0,0,0" Click="BtnBrowseBackup_Click"/>
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+                                        <RadioButton x:Name="RbFast" Content="极速模式" IsChecked="True" Margin="0,0,18,0" FontSize="11.5"/>
+                                        <RadioButton x:Name="RbFull" Content="完整模式" FontSize="11.5"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="EstimateText" Style="{StaticResource SubText}" FontSize="10.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="极速模式只读已分配簇 + 隐藏区/空隙；完整模式读全盘但跳过全零块，两者都不丢隐藏数据。"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardPanel}" Margin="0,5,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="3 · 执行" FontWeight="SemiBold"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,4">
+                                        <Button x:Name="BtnBackup" Content="开始备份" Style="{StaticResource AccentButton}" Click="BtnBackup_Click" Margin="0,0,6,0"/>
+                                        <Button x:Name="BtnCancelBackup" Content="取消" Style="{StaticResource DangerButton}" Click="BtnCancelBackup_Click" IsEnabled="False"/>
+                                    </StackPanel>
+                                    <ProgressBar x:Name="BackupProgress" Value="0" Maximum="100"/>
+                                    <TextBlock x:Name="BackupStatus" Style="{StaticResource SubText}" FontSize="10.5" Margin="0,3,0,0" Text="空闲"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardPanel}" Margin="0,5,0,0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="分析结果" FontSize="11" Foreground="#8FA6C0" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="AnalysisBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                                             Height="96" VerticalScrollBarVisibility="Auto"
+                                             FontFamily="Consolas, Microsoft YaHei UI" FontSize="11"/>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- 批量写入 -->
+                <Border Grid.Row="1" x:Name="PnlWrite" Visibility="Collapsed" Background="{StaticResource CardBrush}" CornerRadius="8" BorderBrush="#1B2740" BorderThickness="1" Padding="10">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="镜像" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBox Grid.Column="1" x:Name="ImagePath" Text="" Padding="6,4"/>
+                            <Button Grid.Column="2" Content="浏览" Padding="10,4" Margin="6,0,0,0" Click="BtnBrowseImage_Click"/>
+                        </Grid>
+                        <TextBlock DockPanel.Dock="Top" x:Name="ImageInfo" Style="{StaticResource SubText}" FontSize="10.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="选择 .usbimg 镜像后自动读取源盘信息。"/>
+
+                        <Border DockPanel.Dock="Top" Style="{StaticResource CardPanel}" Margin="0,8,0,0">
+                            <StackPanel>
+                                <WrapPanel>
+                                    <CheckBox x:Name="ChkVerify" Content="写入后回读校验" Margin="0,0,16,0" FontSize="11.5"/>
+                                    <CheckBox x:Name="ChkRefreshId" Content="刷新磁盘签名 / 分区 GUID / 卷序列号" IsChecked="True" Margin="0,0,16,0" FontSize="11.5"/>
+                                    <CheckBox x:Name="ChkStrict" Content="严格模式：清零未覆盖块" FontSize="11.5"/>
+                                </WrapPanel>
+                                <TextBlock Text="每支盘写入后各自随机生成新身份，避免多盘 GUID/序列号重复；严格模式更慢但会抹掉旧数据。" Style="{StaticResource SubText}" FontSize="10.5" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border DockPanel.Dock="Bottom" Style="{StaticResource CardPanel}" Margin="0,8,0,0">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Button x:Name="BtnWrite" Content="开始并发写入" Style="{StaticResource AccentButton}" Click="BtnWrite_Click" Margin="0,0,6,0"/>
+                                    <Button x:Name="BtnCancelWrite" Content="停止" Style="{StaticResource DangerButton}" Click="BtnCancelWrite_Click" IsEnabled="False"/>
+                                    <TextBlock x:Name="TargetCountText" Style="{StaticResource SubText}" FontSize="10.5" VerticalAlignment="Center" Margin="10,0,0,0" Text="已选 0 个目标"/>
+                                </StackPanel>
+                                <ProgressBar x:Name="OverallProgress" Value="0" Maximum="100"/>
+                                <TextBlock x:Name="WriteStatus" Style="{StaticResource SubText}" FontSize="10.5" Margin="0,4,0,0" Text="空闲"/>
+                                <Border x:Name="AfterWriteHint" Visibility="Collapsed" Background="#0B2028" BorderBrush="#2A6672" BorderThickness="1" CornerRadius="6" Padding="9,6" Margin="0,8,0,0">
+                                    <TextBlock x:Name="AfterWriteHintText" Foreground="#8DEBE2" FontSize="11" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <ListView x:Name="TargetList" Margin="0,8,0,0">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="目标" Width="86">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Number}" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding Model}" Style="{StaticResource SubText}" FontSize="10" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="状态" Width="104">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding Status}" VerticalAlignment="Center"/></DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="进度" Width="150">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ProgressBar Value="{Binding Percent}" Maximum="100" VerticalAlignment="Center"/>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="速度" Width="86">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding Speed}" VerticalAlignment="Center"/></DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="详情" Width="190">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding Detail}" Style="{StaticResource SubText}" FontSize="10" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </DockPanel>
+                </Border>
+
+                <!-- 日志 -->
+                <Border Grid.Row="1" x:Name="PnlLog" Visibility="Collapsed" Background="{StaticResource CardBrush}" CornerRadius="8" BorderBrush="#1B2740" BorderThickness="1" Padding="8">
+                    <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             FontFamily="Consolas" FontSize="11" Background="#0C1017"/>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="1" Margin="0,8,0,0" Background="#0D141F" BorderBrush="#1E2B40" BorderThickness="1" CornerRadius="6" Padding="10,5">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Ellipse Grid.Column="0" Width="6" Height="6" Fill="{StaticResource Accent2Brush}" VerticalAlignment="Center" Margin="0,0,7,0">
+                    <Ellipse.Effect>
+                        <DropShadowEffect Color="#22D3EE" BlurRadius="8" ShadowDepth="0" Opacity="0.9"/>
+                    </Ellipse.Effect>
+                </Ellipse>
+                <TextBlock Grid.Column="1" x:Name="StatusText" Style="{StaticResource SubText}" FontSize="10.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Text="写入会清空目标盘数据；镜像保留非零数据块，隐藏区与表外数据同样会被备份。"/>
+                <TextBlock Grid.Column="2" x:Name="AdminText" Style="{StaticResource SubText}" FontSize="10.5" VerticalAlignment="Center" Margin="10,0,0,0"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,5 @@
+is_global = true
+build_property.RootNamespace = UsbClone
+build_property.ProjectDir = D:\程序开发\UsbClone\src-fx\UsbClone\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
